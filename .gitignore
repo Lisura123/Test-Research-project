@@ -10,6 +10,8 @@ yarn-error.log*
 .env.production.local
 build/
 dist/
+coverage/
+*.tsbuildinfo
 .next/
 out/
 
