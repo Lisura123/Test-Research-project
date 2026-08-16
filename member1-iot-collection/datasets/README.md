@@ -1,5 +1,7 @@
-# Field Datasets Storage
+# Datasets Repository
 
-1. **Folder Purpose**: This folder serves as the storage location for empirical solar panel sensor data collected from field hardware deployments.
-2. **Team Member Ownership**: This folder is owned by Member 1.
-3. **Future Files**: Later, this folder will house raw CSV telemetry dumps, cleaned dataset files, and annotated condition log files.
+1. **Folder Purpose**: Master storage directory for field sensor telemetry dumps, raw logs, and fault-annotated datasets.
+2. **Team Member Ownership**: Owned by Member 1 (Adaptive Multi-Sensor VFA Grading & Data Acquisition).
+3. **Subdirectories**:
+   - `raw-logs/`: Unprocessed CSV telemetry logs recorded directly from physical/simulated sensors.
+   - `labeled-conditions/`: Curated telemetry datasets annotated with ground-truth solar operating states, soiling faults, and shading conditions.

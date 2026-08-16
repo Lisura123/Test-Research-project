@@ -1,5 +1,9 @@
-# Labeled Condition Datasets
+# Labeled Condition Datasets Repository
 
-1. **Folder Purpose**: This folder holds curated sensor telemetry datasets annotated with ground-truth solar operational states and fault conditions.
-2. **Team Member Ownership**: This folder is owned by Member 1.
-3. **Future Files**: Later, this folder will contain ground-truth labeled CSV datasets, fault event catalog files, and preprocessed feature matrices.
+1. **Folder Purpose**: Storage directory for curated solar panel telemetry datasets annotated with ground-truth operational states and fault classifications.
+2. **Team Member Ownership**: Owned by Member 1.
+3. **Data Format Specification**:
+   - Files stored as CSV (`labeled_dataset_YYYYMMDD.csv`).
+   - Header fields: `timestamp_ms, filtered_voltage_v, fused_current_a, irradiance_pct, dust_density_ug_m3, health_score, fault_label, condition_category`.
+   - Categories: `OPTIMAL_OPERATION`, `NORMAL_LOW_LIGHT`, `MINOR_SOILING`, `SEVERE_SOILING_FAULT`, `PARTIAL_SHADING`, `SENSOR_ANOMALY`.
+   - Used for validating Mamdani fuzzy logic grading accuracy and passing labeled datasets to Member 2 (Edge AI) for model training.

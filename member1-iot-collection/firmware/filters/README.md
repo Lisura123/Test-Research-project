@@ -1,5 +1,7 @@
-# Signal Quality Filters
+# Signal Quality Filters Layer
 
-1. **Folder Purpose**: This folder is used for digital signal processing algorithms designed to remove noise and artifact spikes from raw sensor inputs.
-2. **Team Member Ownership**: This folder is owned by Member 1.
-3. **Future Files**: Later, this folder will contain C/C++ filter implementations including Moving Average, Kalman filters, and Volatile/Fault Artifact (VFA) grading logic.
+1. **Folder Purpose**: This folder contains digital signal processing algorithms for noise reduction, drift estimation, and signal quality grading.
+2. **Team Member Ownership**: Owned by Member 1 (Adaptive Multi-Sensor VFA Grading & Data Acquisition).
+3. **Implemented Filters**:
+   - `kalman_filter_1d.h / .cpp`: Reusable 1D Kalman filter for smoothing noisy voltage, current, temperature, and dust sensor signals.
+   - `bias_kalman_filter.h / .cpp`: Dual-state bias-correction Kalman filter for tracking ACS712 zero-offset drift relative to the INA226 reference current.
