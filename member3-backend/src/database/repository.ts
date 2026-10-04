@@ -2,11 +2,15 @@ import { getWriteApi, getQueryApi, getInfluxConfig } from './connection';
 import {
   PanelTelemetryPoint,
   FLModelUpdatePoint,
+  FlGlobalRoundPoint,
   MEASUREMENT_PANEL_TELEMETRY,
   MEASUREMENT_FL_MODEL_UPDATES,
+  MEASUREMENT_FL_GLOBAL_ROUNDS,
   createPanelTelemetryPoint,
   createFLModelUpdatePoint,
+  createFlGlobalRoundPoint,
 } from './schema';
+import { GlobalModelRound } from '../../federated-learning/types';
 
 /**
  * Write a single panel telemetry point to InfluxDB.
@@ -40,6 +44,93 @@ export async function writeModelUpdate(data: FLModelUpdatePoint): Promise<void> 
     console.error(`[InfluxDB Repository] Error writing FL model update point for site ${data.tags.siteId}:`, error);
     throw new Error(`Failed to write FL model update: ${error.message || String(error)}`);
   }
+}
+
+/**
+ * Write a global federated learning round history entry to InfluxDB.
+ *
+ * @param round GlobalModelRound object containing FL round metrics.
+ */
+export async function writeGlobalRound(round: GlobalModelRound): Promise<void> {
+  try {
+    const pointData: FlGlobalRoundPoint = {
+      tags: {
+        round_id: String(round.round_id),
+        global_model_version: round.global_model_version,
+        aggregation: round.aggregation,
+      },
+      fields: {
+        global_val_loss: Number(round.global_val_loss),
+        global_val_accuracy: Number(round.global_val_accuracy),
+        total_samples: Number(round.total_samples),
+        mean_update_l2_norm: Number(round.mean_update_l2_norm ?? 0),
+        model_size_int8_bytes: Number(round.model_size_int8_bytes),
+      },
+      timestamp: round.published_at ? new Date(round.published_at) : undefined,
+    };
+
+    const point = createFlGlobalRoundPoint(pointData);
+    const writeApi = getWriteApi();
+    writeApi.writePoint(point);
+    await writeApi.flush();
+  } catch (error: any) {
+    console.error(`[InfluxDB Repository] Error writing FL global round point for round ${round.round_id}:`, error);
+    throw new Error(`Failed to write global round: ${error.message || String(error)}`);
+  }
+}
+
+/**
+ * Query recent FL global model rounds from InfluxDB, ordered by time descending.
+ *
+ * @param limit Maximum number of rounds to return. Defaults to 50.
+ * @returns Array of GlobalModelRound objects.
+ */
+export async function queryGlobalRoundHistory(limit: number = 50): Promise<GlobalModelRound[]> {
+  const config = getInfluxConfig();
+  const queryApi = getQueryApi();
+
+  const fluxQuery = `
+    from(bucket: "${config.bucket}")
+      |> range(start: -365d)
+      |> filter(fn: (r) => r._measurement == "${MEASUREMENT_FL_GLOBAL_ROUNDS}")
+      |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value")
+      |> sort(columns: ["_time"], desc: true)
+      |> limit(n: ${limit})
+  `;
+
+  return new Promise((resolve, reject) => {
+    const results: GlobalModelRound[] = [];
+
+    queryApi.queryRows(fluxQuery, {
+      next(row, tableMetaData) {
+        try {
+          const o = tableMetaData.toObject(row);
+          results.push({
+            round_id: Number(o.round_id ?? 0),
+            global_model_version: String(o.global_model_version || ''),
+            aggregation: String(o.aggregation || ''),
+            clients_selected: Number(o.clients_selected ?? 0),
+            clients_received: Number(o.clients_received ?? 0),
+            total_samples: Number(o.total_samples ?? 0),
+            global_val_loss: Number(o.global_val_loss ?? 0),
+            global_val_accuracy: Number(o.global_val_accuracy ?? 0),
+            mean_update_l2_norm: o.mean_update_l2_norm !== undefined && o.mean_update_l2_norm !== null ? Number(o.mean_update_l2_norm) : null,
+            published_at: String(o._time || o.published_at || ''),
+            model_size_int8_bytes: Number(o.model_size_int8_bytes ?? 0),
+          });
+        } catch (err) {
+          console.warn('[InfluxDB Repository] Row parsing error in queryGlobalRoundHistory:', err);
+        }
+      },
+      error(error) {
+        console.error('[InfluxDB Repository] Query error in queryGlobalRoundHistory:', error);
+        reject(new Error(`Failed to query global round history: ${error.message || String(error)}`));
+      },
+      complete() {
+        resolve(results);
+      },
+    });
+  });
 }
 
 /**
@@ -158,3 +249,4 @@ export async function queryLatestModelRound(siteId: string): Promise<FLModelUpda
     });
   });
 }
+

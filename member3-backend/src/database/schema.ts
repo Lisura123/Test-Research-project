@@ -192,3 +192,70 @@ export function createFLModelUpdatePoint(data: FLModelUpdatePoint): Point {
 
   return point;
 }
+
+
+// ============================================================================
+// 3. FEDERATED LEARNING GLOBAL ROUND HISTORY MEASUREMENT
+// ============================================================================
+
+/**
+ * Tags for the "fl_global_rounds" measurement.
+ */
+export interface FlGlobalRoundTags {
+  /** FL global round number formatted as string */
+  round_id: string;
+  /** Global model version string (e.g. "v1.1") */
+  global_model_version: string;
+  /** Aggregation strategy used (e.g. "FedAvg", "init") */
+  aggregation: string;
+}
+
+/**
+ * Fields for the "fl_global_rounds" measurement.
+ */
+export interface FlGlobalRoundFields {
+  /** Global validation loss on server-side validation dataset */
+  global_val_loss: number;
+  /** Global validation accuracy on server-side validation dataset */
+  global_val_accuracy: number;
+  /** Total training samples aggregated across all participating clients */
+  total_samples: number;
+  /** Average L2 norm of received weight deltas in this round */
+  mean_update_l2_norm: number;
+  /** INT8 quantized global model payload size in bytes */
+  model_size_int8_bytes: number;
+}
+
+/**
+ * Complete Data Point for "fl_global_rounds".
+ */
+export interface FlGlobalRoundPoint {
+  tags: FlGlobalRoundTags;
+  fields: FlGlobalRoundFields;
+  /** Optional timestamp. Defaults to server ingestion time if omitted. */
+  timestamp?: Date | number | string;
+}
+
+export const MEASUREMENT_FL_GLOBAL_ROUNDS = 'fl_global_rounds';
+
+/**
+ * Utility to convert a typed FlGlobalRoundPoint into an InfluxDB Client Point instance.
+ */
+export function createFlGlobalRoundPoint(data: FlGlobalRoundPoint): Point {
+  const point = new Point(MEASUREMENT_FL_GLOBAL_ROUNDS)
+    .tag('round_id', data.tags.round_id)
+    .tag('global_model_version', data.tags.global_model_version)
+    .tag('aggregation', data.tags.aggregation)
+    .floatField('global_val_loss', data.fields.global_val_loss)
+    .floatField('global_val_accuracy', data.fields.global_val_accuracy)
+    .intField('total_samples', data.fields.total_samples)
+    .floatField('mean_update_l2_norm', data.fields.mean_update_l2_norm)
+    .intField('model_size_int8_bytes', data.fields.model_size_int8_bytes);
+
+  if (data.timestamp) {
+    point.timestamp(data.timestamp instanceof Date ? data.timestamp : new Date(data.timestamp));
+  }
+
+  return point;
+}
+

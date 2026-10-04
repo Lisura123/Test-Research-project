@@ -38,7 +38,7 @@ describe('InfluxDB Database Connection & Repository Tests', () => {
     expect(result).toHaveProperty('healthy');
     expect(typeof result.healthy).toBe('boolean');
     expect(result).toHaveProperty('details');
-  });
+  }, 15000);
 
   it('should expose repository function interface types', () => {
     expect(typeof writeTelemetryPoint).toBe('function');
